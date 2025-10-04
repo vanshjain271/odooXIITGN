@@ -17,10 +17,19 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   const [company, setCompany] = useState("");
   const [country, setCountry] = useState("");
 
+  const mockUsers = {
+    'admin@company.com': 'Admin' as const,
+    'manager@company.com': 'Manager' as const,
+    'employee@company.com': 'Employee' as const,
+  };
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     console.log('Login triggered', { email, password });
-    onLogin('Employee');
+    
+    const role = mockUsers[email as keyof typeof mockUsers] || 'Employee';
+    console.log('Logging in as role:', role);
+    onLogin(role);
   };
 
   const handleSignup = (e: React.FormEvent) => {
