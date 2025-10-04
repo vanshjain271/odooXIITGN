@@ -1,0 +1,124 @@
+Build a working prototype of an Expense Management System with authentication, expense submission, approval workflows, and admin management features. Follow the requirements below.
+
+---
+
+## System Overview
+
+* Roles: Admin, **Manager, **Employee.
+* Each company has a default currency. Employees can submit expenses in any currency, with amounts converted for managers.
+* Expenses pass through approval workflows (sequential, percentage, or specific approvers).
+
+---
+
+## Project Setup
+
+* Structure with frontend (React) and backend (Node.js + Express + Sequelize + PostgreSQL).
+* Use JWT for authentication.
+* Provide Docker support for local run.
+* Folders:
+
+  * server/ backend
+  * client/ frontend
+
+---
+
+## Backend
+
+### Models
+
+* Company: id, name, default_currency, country, createdAt, updatedAt
+* User: id, companyId, name, email, passwordHash, role (Admin|Manager|Employee), managerId (nullable), createdAt, updatedAt
+* Expense: id, companyId, userId, description, category, date, amount, currency, paidBy, status (Draft|WaitingApproval|Approved|Rejected), receiptUrl, createdAt, updatedAt
+* Approval: id, expenseId, approverId, order, status (Pending|Approved|Rejected), comment, actedAt
+* ApprovalRule: id, companyId, rule_type (sequential|percentage|specific|hybrid), rule_meta (JSON), active
+
+### Auth & User Management
+
+* Signup/Login with JWT.
+* On first signup: create company + admin. Fetch default currency from https://restcountries.com/v3.1/all?fields=name,currencies.
+* Endpoints:
+
+  * POST /api/v1/auth/signup
+  * POST /api/v1/auth/login
+  * GET /api/v1/users (Admin only)
+  * POST /api/v1/users (Admin only)
+  * PUT /api/v1/users/:id (Admin only)
+
+### Expenses
+
+* POST /api/v1/expenses (Employee): create expense, optional receipt upload. OCR service extracts fields.
+* GET /api/v1/expenses/my-expenses (Employee): list own expenses.
+* GET /api/v1/expenses/pending-approval (Manager): expenses needing approval.
+* PUT /api/v1/approvals/:id/approve | /api/v1/approvals/:id/reject (Manager).
+* GET /api/v1/currency-rates/:base: fetch conversion rates via https://api.exchangerate-api.com/v4/latest/{BASE}.
+
+### Approval Workflow Logic
+
+* Sequential: approvals created in order, next unlocked after previous approves.
+* Percentage: approvals succeed once threshold met.
+* Specific approver: expense only finalizes if designated approver approves.
+* Hybrid: combine conditions.
+
+### Middleware
+
+* JWT authentication.
+* Role-based access: requireRole(['Admin']), etc.
+
+---
+
+## Frontend (React)
+
+### Common
+
+* Login/Signup forms.
+* Store JWT in localStorage.
+* Role-based dashboards.
+
+### Employee Dashboard
+
+* Submit expenses: description, category, date, amount, currency, paidBy, upload receipt.
+* Receipt upload triggers OCR → auto-fill fields.
+* View submitted expenses in table (status shown as Draft, Waiting, Approved, Rejected).
+
+### Manager Dashboard
+
+* List pending approvals.
+* View details: converted amount, receipt preview.
+* Approve/Reject with comment.
+
+### Admin Dashboard
+
+* Manage users: list, create, update roles/manager.
+* Manage approval rules:
+
+  * Create/edit sequential, percentage, specific, or hybrid rules.
+  * UI: pick approvers, thresholds, drag/drop sequence.
+* Manage company settings: name, default currency, country.
+
+---
+
+## Additional Features
+
+* OCR Integration: Use Google Vision API (or mock service) to extract fields from receipts.
+* Currency Conversion: Convert amounts for approvers to company’s default currency.
+* RBAC: Protect routes according to role.
+* Responsive UI: Follow provided wireframes. Mobile-friendly tables.
+
+---
+
+## QA, Demo & Deployment
+
+* Seed DB with: 1 company, 1 admin, 2 managers, 4 employees, sample expenses & rules.
+* Add Jest tests: auth, expenses, approvals.
+* Dockerfile + docker-compose with Postgres, backend, frontend.
+* README includes run instructions + how to switch OCR from mock to real.
+
+---
+
+## Acceptance Criteria
+
+1. User signup creates company + admin with default currency.
+2. Admin can add managers/employees and set approval rules.
+3. Employees can submit expenses (manual or via OCR).
+4. Expenses move through approval workflow (sequential, percentage, specific, hybrid).
+5. Managers approve/reject; currency conversion visible.
